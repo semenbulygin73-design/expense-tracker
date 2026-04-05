@@ -1,8 +1,15 @@
+
 import streamlit as st
 import pandas as pd
 from datetime import datetime
 import plotly.express as px
 import os
+# Инициализация переменных состояния (session_state)
+if "clear_confirm" not in st.session_state:
+    st.session_state.clear_confirm = False
+# Инициализация состояния для кнопки очистки
+if "clear_confirm" not in st.session_state:
+    st.session_state.clear_confirm = False
 
 # ================== НАСТРОЙКИ ==================
 st.set_page_config(
@@ -132,10 +139,35 @@ if not filtered_df.empty:
 else:
     st.info("Пока нет операций. Добавьте первую через боковую панель.")
 
-# Кнопка очистки
-if st.button("🗑️ Очистить все данные", type="secondary"):
-    if st.checkbox("Да, я хочу полностью удалить все данные"):
-        df = pd.DataFrame(columns=['date', 'type', 'category', 'amount', 'description'])
-        df.to_csv(DATA_FILE, index=False)
-        st.success("Все данные удалены")
-        st.rerun()
+# ================== ОЧИСТКА ВСЕХ ДАННЫХ ==================
+st.divider()
+st.subheader("⚠️ Опасная зона")
+
+col_clear1, col_clear2 = st.columns([1, 3])
+
+with col_clear1:
+    if st.button("🗑️ Очистить все данные", type="secondary", use_container_width=True):
+        st.session_state.clear_confirm = True
+
+with col_clear2:
+    if st.session_state.get("clear_confirm", False):
+        st.warning("Вы уверены? Это действие **нельзя** отменить!")
+
+        if st.button("✅ Да, удалить все данные навсегда", type="primary", use_container_width=True):
+            # Полная очистка
+            empty_df = pd.DataFrame(columns=['date', 'type', 'category', 'amount', 'description'])
+            empty_df.to_csv(DATA_FILE, index=False)
+
+            # Очищаем данные в памяти
+            df = empty_df.copy()
+
+            st.success("✅ Все данные успешно удалены!")
+            st.balloons()  # красивый эффект
+
+            # Сброс флага подтверждения
+            st.session_state.clear_confirm = False
+            st.rerun()
+
+        if st.button("Отмена", use_container_width=True):
+            st.session_state.clear_confirm = False
+            st.rerun()
